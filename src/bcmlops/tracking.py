@@ -23,8 +23,8 @@ def git_commit() -> str:
             ["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True,
             stderr=subprocess.DEVNULL,
         ).strip()
-    except Exception:
-        return os.getenv("CI_COMMIT_SHORT_SHA", "unknown")
+    except Exception:  # dans un conteneur sans .git : commit transmis par variable d'env
+        return os.getenv("GIT_COMMIT") or os.getenv("CI_COMMIT_SHORT_SHA", "unknown")
 
 
 def data_version(raw_path: str) -> str:
