@@ -1,0 +1,1 @@
+--model-type svm --param C=8.4718 --param gamma=0.006251 --param kernel="rbf" --run-name optuna-best-svm
