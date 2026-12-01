@@ -15,7 +15,7 @@ services:
     command: >
       mlflow server --host 0.0.0.0 --port 5000
       --backend-store-uri sqlite:////mlflow/mlflow.db
-      --artifacts-destination /mlflow/artifacts --serve-artifacts
+      --artifacts-destination /mlflow/artifacts --serve-artifacts --allowed-hosts "*"
     ports: ["5000:5000"]
     volumes: [mlflow-data:/mlflow]
 
@@ -35,11 +35,13 @@ services:
     profiles: ["train"]
     environment:
       MLFLOW_TRACKING_URI: http://mlflow:5000
+      GIT_COMMIT: ${GIT_COMMIT:-unknown}     # export GIT_COMMIT=$(git rev-parse --short HEAD)
     volumes:
       - ./models:/app/models
       - ../dvc-remote:/dvc-remote      # remote DVC local (voir README)
     command: >
-      sh -c "zenml init >/dev/null 2>&1; dvc remote modify localremote url /dvc-remote &&
+      sh -c "zenml init >/dev/null 2>&1; dvc config core.no_scm true &&
+             dvc remote modify localremote url /dvc-remote &&
              dvc pull && python pipelines/training_pipeline.py --smoke"
     depends_on: [mlflow]
 
