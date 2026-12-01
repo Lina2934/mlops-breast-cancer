@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+mlflow.db
+mlruns/
+mlartifacts/
+models/*/
+!models/.gitkeep
+.zen/
+.pytest_cache/
+.ruff_cache/
+dvc-remote/
