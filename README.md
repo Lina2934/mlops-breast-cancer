@@ -134,3 +134,15 @@ ruff check . && pytest -q
 * Dataset public chargé via `sklearn.datasets.load_breast_cancer` (copie de l'UCI), cible recodée
   pour que `malignant = 1`.
 * Les Dockerfiles utilisent `python:3.12-slim` (surchargeable par `BASE_IMAGE`).
+
+## Captures (livrables)
+| Fichier | Contenu |
+|---|---|
+| `docs/captures/mlflow_runs.png` | Liste des runs MLflow avec métriques |
+| `docs/captures/mlflow_optuna.png` | Étude Optuna (10 trials imbriqués, `cv_f1`) |
+| `docs/captures/mlflow_charts.png` | Comparaison graphique des runs |
+| `docs/captures/mlflow_run.png`, `mlflow_artifact.png` | Détail du run v2 : tags de traçabilité, params, matrice de confusion |
+| `docs/captures/zenml_runs.png`, `zenml_dag.png` | Exécutions du pipeline ZenML et DAG |
+| `docs/captures/dvc_push_pull.png` | Preuve DVC : suppression données + cache → `dvc pull` → même md5 |
+| `docs/captures/deploy_v2.png`, `rollback_v1.png` | Mise à jour v1 → v2 et rollback (test d'inférence) |
+| `docs/captures/ci_lint_tests.png` | Jobs CI + lint/tests en local |
