@@ -1,0 +1,47 @@
+# Stack locale : MLflow tracking server + API d'inférence (+ job d'entraînement à la demande)
+#   docker compose up -d mlflow api                 → stack de serving
+#   docker compose run --rm trainer                 → run smoke du pipeline (CT)
+#   API_TAG=v2 docker compose up -d api             → mise à jour v1 → v2
+#   API_TAG=v1 docker compose up -d api             → rollback
+name: bc-mlops
+
+services:
+  mlflow:
+    image: ${REGISTRY:-local}/bc-trainer:${TRAIN_TAG:-latest}
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.train
+      args: { BASE_IMAGE: "${BASE_IMAGE:-python:3.12-slim}" }
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts --serve-artifacts
+    ports: ["5000:5000"]
+    volumes: [mlflow-data:/mlflow]
+
+  api:
+    image: ${REGISTRY:-local}/bc-api:${API_TAG:-v1}
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.serve
+      args:
+        BASE_IMAGE: "${BASE_IMAGE:-python:3.12-slim}"
+        MODEL_VERSION: "${API_TAG:-v1}"
+    ports: ["8000:8000"]
+    restart: unless-stopped
+
+  trainer:
+    image: ${REGISTRY:-local}/bc-trainer:${TRAIN_TAG:-latest}
+    profiles: ["train"]
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    volumes:
+      - ./models:/app/models
+      - ../dvc-remote:/dvc-remote      # remote DVC local (voir README)
+    command: >
+      sh -c "zenml init >/dev/null 2>&1; dvc remote modify localremote url /dvc-remote &&
+             dvc pull && python pipelines/training_pipeline.py --smoke"
+    depends_on: [mlflow]
+
+volumes:
+  mlflow-data:
