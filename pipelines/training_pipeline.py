@@ -6,7 +6,6 @@ Exemples :
     python pipelines/training_pipeline.py --smoke                  # run CT rapide (subset)
     python pipelines/training_pipeline.py --export-version v2 --model-type svm --param C=3.2
 """
-from __future__ import annotations
 
 import argparse
 import json
@@ -38,7 +37,8 @@ def split_data(df: pd.DataFrame, test_size: float, random_state: int) -> Tuple[
     Annotated[pd.DataFrame, "X_train"], Annotated[pd.DataFrame, "X_test"],
     Annotated[pd.Series, "y_train"], Annotated[pd.Series, "y_test"],
 ]:
-    return split(df, test_size, random_state)
+    X_train, X_test, y_train, y_test = split(df, test_size, random_state)
+    return X_train, X_test, y_train, y_test
 
 
 @step(enable_cache=False)

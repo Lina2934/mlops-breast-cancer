@@ -68,6 +68,7 @@ def train_and_log(
             model, name="model",
             signature=infer_signature(X_test, model.predict(X_test)),
             input_example=X_test.head(2),
+            skops_trusted_types=["sklearn.tree._tree.Tree"],
         )
         return model, metrics, run.info.run_id
 

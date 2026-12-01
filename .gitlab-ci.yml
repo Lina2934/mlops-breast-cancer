@@ -1,0 +1,87 @@
+# CI/CD/CT – Mini-projet MLOps (Breast Cancer)
+#  - lint + tests sur chaque push / MR
+#  - build + push des images dans le GitLab Container Registry (branches main/dev et tags v*)
+#  - CT : job planifié (Pipeline schedule) qui lance un run "smoke" du pipeline ZenML
+
+stages: [lint, test, build, ct]
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  ZENML_ANALYTICS_OPT_IN: "false"
+  MLFLOW_DISABLE_AGENT_HINT: "1"
+  API_IMAGE: $CI_REGISTRY_IMAGE/bc-api
+  TRAIN_IMAGE: $CI_REGISTRY_IMAGE/bc-trainer
+
+default:
+  image: python:3.12-slim
+  cache:
+    key: pip-$CI_COMMIT_REF_SLUG
+    paths: [.cache/pip]
+
+.not_scheduled: &not_scheduled
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - when: on_success
+
+lint:
+  stage: lint
+  <<: *not_scheduled
+  script:
+    - pip install ruff==0.17.6
+    - ruff check .
+
+test:
+  stage: test
+  <<: *not_scheduled
+  script:
+    - pip install -r requirements-serve.txt pytest==9.1.1 httpx==0.29.0 pyyaml==6.0.3 matplotlib==3.11.2
+    - pytest -q --junitxml=report.xml
+  artifacts:
+    reports: { junit: report.xml }
+
+.docker_build:
+  stage: build
+  image: docker:27
+  services: [docker:27-dind]
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+
+build-trainer:
+  extends: .docker_build
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_COMMIT_BRANCH =~ /^(main|dev)$/ || $CI_COMMIT_TAG =~ /^v\d+/
+  script:
+    - TAG=${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}
+    - docker build -f docker/Dockerfile.train -t $TRAIN_IMAGE:$TAG -t $TRAIN_IMAGE:latest .
+    - docker push $TRAIN_IMAGE:$TAG && docker push $TRAIN_IMAGE:latest
+
+# L'image d'API embarque un modèle exporté : construite sur les tags de release (v1, v2…).
+# Le modèle est récupéré via un run du pipeline (export de la version = nom du tag).
+build-api:
+  extends: .docker_build
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+/
+  script:
+    - apk add --no-cache python3 py3-pip git
+    - docker run --rm -v "$PWD:/app" -w /app $TRAIN_IMAGE:$CI_COMMIT_TAG
+        sh -c "dvc pull && zenml init && python pipelines/training_pipeline.py $(cat deploy/release_args/$CI_COMMIT_TAG) --export-version $CI_COMMIT_TAG"
+    - docker build -f docker/Dockerfile.serve --build-arg MODEL_VERSION=$CI_COMMIT_TAG -t $API_IMAGE:$CI_COMMIT_TAG .
+    - docker push $API_IMAGE:$CI_COMMIT_TAG
+  needs: [build-trainer]
+
+# CT : Pipeline schedule GitLab (ex. tous les lundis 6h) → run smoke (subset 40 %)
+ct-smoke:
+  stage: ct
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  script:
+    - pip install -r requirements.txt
+    - dvc pull || python scripts/prepare_data.py
+    - zenml init
+    - python pipelines/training_pipeline.py --smoke
+  artifacts:
+    paths: [mlflow.db]
+    expire_in: 1 week

@@ -1,0 +1,7 @@
+-r requirements-serve.txt
+mlflow==3.18.0
+zenml[server]==0.92.0
+dvc==3.67.1
+optuna==5.1.0
+matplotlib==3.11.2
+pyyaml==6.0.3
