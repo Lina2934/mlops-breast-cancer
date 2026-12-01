@@ -54,7 +54,7 @@ def train_eval(
         X_train, X_test, y_train, y_test, model_type=model_type, params=params,
         run_name=run_name, raw_path=raw_path, tags={"zenml_run": zen_run, "source": "zenml"},
     )
-    print(f"[train_eval] {run_name}: {json.dumps(metrics)}")
+    print(f"{run_name}: {json.dumps(metrics)}")
     return model, metrics, run_id
 
 
