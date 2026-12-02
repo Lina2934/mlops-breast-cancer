@@ -62,7 +62,7 @@ le test n'est utilisé qu'une fois, pour le run final. v2 : 2 cancers manqués s
 
 ### 1. Installation locale
 ```bash
-git clone <url du dépôt> && cd mlops-breast-cancer
+git clone https://github.com/Lina2934/mlops-breast-cancer.git && cd mlops-breast-cancer
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 zenml init
