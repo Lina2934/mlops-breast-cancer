@@ -9,6 +9,5 @@ models/*/
 .zen/
 .pytest_cache/
 .ruff_cache/
-dvc-remote/
 deploy/.current_version
 deploy/.previous_version
