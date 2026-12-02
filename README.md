@@ -42,6 +42,7 @@ le test n'est utilisé qu'une fois, pour le run final. v2 : 2 cancers manqués s
 ```
 ├── params.yaml                  # configuration unique (data, modèle, MLflow, Optuna)
 ├── data/raw/breast_cancer.csv.dvc   # pointeur DVC (le CSV n'est pas dans Git)
+├── dvc-storage/                 # remote DVC (stockage des données versionnées)
 ├── src/bcmlops/                 # data.py, model.py, tracking.py, config.py
 ├── pipelines/training_pipeline.py   # pipeline ZenML + CLI
 ├── scripts/
@@ -61,6 +62,7 @@ le test n'est utilisé qu'une fois, pour le run final. v2 : 2 cancers manqués s
 
 ### 1. Installation locale
 ```bash
+git clone <url du dépôt> && cd mlops-breast-cancer
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 zenml init
@@ -73,12 +75,9 @@ dvc pull                       # récupère data/raw/breast_cancer.csv depuis le
 rm data/raw/breast_cancer.csv && rm -rf .dvc/cache
 dvc pull && dvc status         # → "Data and pipelines are up to date."
 ```
-Le remote par défaut (`localremote`) pointe vers `../dvc-remote` (un dossier à côté du dépôt,
-fourni dans l'archive du rendu). **Depuis un clone GitHub/GitLab sans ce dossier**, le dataset se
-régénère à l'identique (même md5 `ab761d6a…`, vérifié par `dvc status`) :
-```bash
-python scripts/prepare_data.py && dvc status   # → "Data and pipelines are up to date."
-```
+Le remote par défaut (`localremote`) est le dossier `dvc-storage/`, versionné dans le dépôt : un simple
+`git clone` suivi de `dvc pull` suffit, sans compte cloud. (Le dataset fait 120 Ko ; pour un vrai projet,
+on utiliserait un remote distant, voir ci-dessous.)
 Pour un remote partagé : `dvc remote add -d storage s3://…` (ou `gdrive://…`, `ssh://…`).
 Création initiale : `python scripts/prepare_data.py && dvc add data/raw/breast_cancer.csv && dvc push`.
 
@@ -97,6 +96,7 @@ on remonte de n'importe quel modèle servi à son code, ses données et son exé
 Le step `export` applique une **quality gate** (F1 ≥ 0.90) avant d'écrire `models/<version>/`.
 
 ### 4. Stack Docker Compose
+Prérequis : les modèles exportés `models/v1/` et `models/v2/` (étape 3), embarqués dans les images d'API.
 ```bash
 docker compose build                           # images bc-trainer + bc-api:v1
 API_TAG=v2 docker compose build api            # image bc-api:v2
