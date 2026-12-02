@@ -73,7 +73,12 @@ dvc pull                       # récupère data/raw/breast_cancer.csv depuis le
 rm data/raw/breast_cancer.csv && rm -rf .dvc/cache
 dvc pull && dvc status         # → "Data and pipelines are up to date."
 ```
-Le remote par défaut (`localremote`) pointe vers `../dvc-remote` (un dossier à côté du dépôt).
+Le remote par défaut (`localremote`) pointe vers `../dvc-remote` (un dossier à côté du dépôt,
+fourni dans l'archive du rendu). **Depuis un clone GitHub/GitLab sans ce dossier**, le dataset se
+régénère à l'identique (même md5 `ab761d6a…`, vérifié par `dvc status`) :
+```bash
+python scripts/prepare_data.py && dvc status   # → "Data and pipelines are up to date."
+```
 Pour un remote partagé : `dvc remote add -d storage s3://…` (ou `gdrive://…`, `ssh://…`).
 Création initiale : `python scripts/prepare_data.py && dvc add data/raw/breast_cancer.csv && dvc push`.
 
